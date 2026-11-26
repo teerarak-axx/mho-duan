@@ -1,0 +1,75 @@
+{
+  // หมอด่วน (Mho Duan) — เว็บตัวอย่างสมมติ บน Cloudflare Workers + Static Assets + D1
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mho-duan",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-23",
+
+  // ปิด Preview URLs (<version>-<name>.<subdomain>.workers.dev) — กันมีโดเมนสำรองที่ไม่ได้ตั้งใจเปิด
+  "preview_urls": false,
+
+  // ไฟล์ใน public/ ถูกเสิร์ฟโดย Static Assets ก่อนเสมอ (ไม่นับโควตาคำขอของ Worker)
+  // คำขอที่ "ไม่ตรงกับไฟล์ใดใน public/" (เช่น /, /about, /articles/x) จะตกมาที่ Worker
+  // ห้ามวางไฟล์ .html ใน public/ (จะถูกเสิร์ฟข้าม Worker)
+  // - run_worker_first (ขั้น 6, defense-in-depth): คำขอ /admin*, /api/admin*, /_admin* ไปที่ Worker (ด่านหลังบ้านใน src/admin.mjs) ก่อนเสมอ
+  //   แม้มีใครเผลอวางไฟล์ชื่อตรงกันใน public/ ก็ไม่ถูกเสิร์ฟข้ามการตรวจสิทธิ์ (ไฟล์สถิตย์อื่นไม่ผ่าน Worker ไม่กินโควตา)
+  // - html_handling "none": ไม่แปลง /about -> about.html และไม่แปลง / -> index.html
+  // - not_found_handling "none": ไม่ตรงไฟล์ = ส่งให้ Worker ตอบเอง (รวมถึง 404)
+  // - binding ASSETS: ให้ Worker เรียกไฟล์สถิตย์เองได้เมื่อจำเป็น
+  // - header ของไฟล์สถิตย์ (CSP, nosniff ฯลฯ) ตั้งใน public/_headers (ไฟล์นี้ไม่ถูกเสิร์ฟเป็นเนื้อหา)
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/admin*", "/api/admin*", "/_admin*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mho-duan-db",
+      // PLACEHOLDER — ผู้ใช้ต้องสร้างเองด้วย `wrangler d1 create mho-duan-db` ตอน deploy
+      // แล้วเอา database_id ที่ได้มาแทนค่าข้างล่าง (ไม่ใช่ความลับ commit ได้)
+      // เมื่อรันในเครื่อง (--local) ค่านี้ไม่ถูกใช้
+      "database_id": "PLACEHOLDER-run-wrangler-d1-create-and-paste-id-here",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // ===== ตัวแปรปกติ (ไม่ใช่ความลับ) =====
+  // ส่งมอบแบบ "ไม่มี DEMO_MODE" (ปิดเป็นค่าเริ่มต้น — fail-safe): ปุ่ม/ฟังก์ชันรีเซ็ตเดโมและการ seed อัตโนมัติไม่ทำงานเลย
+  // ลูกค้าจริงใช้ environment หลักนี้ได้เลย ห้ามเพิ่ม DEMO_MODE ลงในบล็อก vars ด้านบนหรือที่นี่
+  // - ADMIN_PASSWORD, IP_HMAC_KEY (ขั้น 6) = secret เท่านั้น (.dev.vars / wrangler secret put) ห้ามอยู่ใน vars
+  // - SITE_URL / SITE_INDEXABLE / AI_TRAINING (ขั้น 8 — ดู README หัวข้อ "SEO / AEO / GEO"):
+  //     SITE_URL = ที่อยู่จริงของเว็บ (ใช้ประกอบ canonical/og/sitemap/llms.txt/JSON-LD; ไม่ตั้ง = ไม่มี URL เต็ม, sitemap/llms ตอบ 404)
+  //     SITE_INDEXABLE ไม่ตั้ง = noindex ทั้งเว็บ (ตั้งเป็น "1" เฉพาะเว็บลูกค้าจริงที่พร้อมแล้ว — ห้ามใส่ในไฟล์ที่ส่งมอบเดโม; มีเทสต์ตรวจ)
+  //     AI_TRAINING = "block" เพื่อห้ามตัวเก็บข้อมูลฝึกโมเดล AI ใน robots.txt (ค่าเริ่มต้น = อนุญาต)
+  //   ลูกค้าจริงตั้งในไฟล์ของตัวเองเป็นบล็อก vars เช่น  "vars": { "SITE_URL": "https://www.example.com", "SITE_INDEXABLE": "1" }
+  // - DEMO_MODE ไม่เกี่ยวกับการแสดงรหัสแอดมิน: เดโมออนไลน์ "ไม่แสดงรหัส" เสมอ (CLAUDE.md)
+  //
+  // เดโมของเรา = environment ชื่อ "demo" (Worker แยกชื่อ mho-duan-demo): เปิด DEMO_MODE=1 เฉพาะที่นี่
+  //   รันในเครื่อง:  npx wrangler dev --env demo          (หรือ npm run dev:demo)
+  //   สร้างตาราง:    npx wrangler d1 migrations apply DB --local --env demo   (npm run db:migrate:demo)
+  //   deploy เดโม:   wrangler deploy --env demo  (ผู้ใช้ทำเอง — ควรสร้างฐานข้อมูล D1 แยกชื่อ mho-duan-demo-db
+  //                  ไม่ใช้ร่วมกับของลูกค้า)
+  // wrangler ไม่สืบทอด vars และ d1_databases ข้าม environment จึงต้องประกาศซ้ำในบล็อก demo
+  // ทางเลือกถ้าไม่อยากใช้ env: รันแบบ npx wrangler dev --var DEMO_MODE:1 (ทดสอบในเครื่องเท่านั้น)
+  "env": {
+    "demo": {
+      "vars": {
+        "DEMO_MODE": "1"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mho-duan-demo-db",
+          // PLACEHOLDER เหมือนด้านบน — สร้างด้วย `wrangler d1 create mho-duan-demo-db` ตอน deploy เดโม
+          // (ค่าคนละตัวกับของหลักโดยตั้งใจ: ในเครื่องฐานข้อมูลจำลองแยกไฟล์ตาม database_id จึงไม่ปนกับ environment หลัก)
+          "database_id": "e9d3a781-4589-4de6-a078-dffa94efb9dc",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

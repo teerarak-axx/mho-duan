@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img"><title>แม่และเด็ก</title><defs><linearGradient id="svc-family-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E8F87"/><stop offset="1" stop-color="#23C0B6"/></linearGradient><linearGradient id="svc-family-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23C0B6"/><stop offset="1" stop-color="#6BE2A8"/></linearGradient><linearGradient id="svc-family-v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B7C75"/><stop offset="1" stop-color="#0E8F87"/></linearGradient></defs><rect id="svc-family-tile" width="160" height="160" rx="46" fill="#E3F7F2"/>
+<circle cx="66" cy="56" r="20" fill="#0B7C75" fill-opacity=".14" transform="translate(4 6)"/>
+<circle cx="66" cy="54" r="20" fill="url(#svc-family-v)"/>
+<path d="M28,124 V108 Q28,80 66,80 Q104,80 104,108 V124 Q104,130 98,130 H34 Q28,130 28,124 Z" fill="url(#svc-family-g)"/>
+<g id="svc-family-child"><circle cx="112" cy="90" r="14" fill="#FFC24B" stroke="#FFFFFF" stroke-width="5" paint-order="stroke"/><path d="M88,130 V122 Q88,104 112,104 Q136,104 136,122 V130 Q136,136 130,136 H94 Q88,136 88,130 Z" fill="#FFC24B" stroke="#FFFFFF" stroke-width="5" paint-order="stroke"/></g>
+<g id="svc-family-heart"><circle cx="124" cy="38" r="17" fill="#FFFFFF"/><path transform="translate(124 40) scale(.8)" d="M0,11 C-6,6 -17,-1 -17,-9 C-17,-15 -12,-19 -7,-19 C-3,-19 -1,-16 0,-14 C1,-16 3,-19 7,-19 C12,-19 17,-15 17,-9 C17,-1 6,6 0,11 Z" fill="#0B7C75"/></g>
+</svg>

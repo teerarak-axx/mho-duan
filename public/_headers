@@ -1,0 +1,26 @@
+# Header ของไฟล์สถิตย์ใน public/ (Workers Static Assets) — คำตอบของ Worker ใช้ src/headers.mjs ซึ่งต้องตรงกับไฟล์นี้
+# (test/headers.test.mjs เทียบให้) ห้ามใส่ X-Robots-Tag ที่นี่: ต้องขึ้นกับ SITE_INDEXABLE ซึ่งไฟล์สถิตย์อ่านตัวแปรไม่ได้
+# (ไฟล์ใน public/ เป็นภาพ/ฟอนต์/CSS/JS ไม่ใช่หน้า HTML — หน้าที่ติด noindex คือคำตอบจาก Worker)
+# รูปแบบ: บรรทัดแรกคือ path แล้วตามด้วย header ที่ย่อหน้า
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=()
+
+# ===== แคช (Cache-Control) ต่อโฟลเดอร์ — กฎหลายข้อที่ตรงกับ path เดียวกันจะ "ต่อ" header เข้าด้วยกัน จึงห้ามใส่ header ซ้ำกับกฎ /* =====
+# ฟอนต์: ชื่อไฟล์มีเวอร์ชัน (mho-thai-sans-400.v1.woff2) เปลี่ยนไฟล์ = เปลี่ยนชื่อ (v2) จึงแคชยาว 1 ปีแบบ immutable ได้
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+# CSS/JS: ลิงก์จาก HTML มี ?v=<แฮชเนื้อหา> (src/generated.mjs สร้างโดย npm run build:assets) เนื้อหาเปลี่ยน = URL เปลี่ยน
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+# โลโก้/ไอคอน/ภาพแชร์: ชื่อไฟล์ไม่มีแฮช แคช 1 วัน (ถ้าเปลี่ยนโลโก้ ให้เปลี่ยนชื่อไฟล์หรือรอให้แคชหมด)
+/brand/*
+  Cache-Control: public, max-age=86400
+/icons/*
+  Cache-Control: public, max-age=86400

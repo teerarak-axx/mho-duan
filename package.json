@@ -1,0 +1,25 @@
+{
+  "name": "mho-duan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "description": "หมอด่วน (Mho Duan) — เว็บตัวอย่างสมมติ บริการปรึกษาแพทย์ออนไลน์ + บทความ บน Cloudflare Workers + D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "dev:demo": "wrangler dev --env demo",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:migrate:demo": "wrangler d1 migrations apply DB --local --env demo",
+    "build:assets": "node scripts/build-assets.mjs",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:migrate:demo:remote": "wrangler d1 migrations apply DB --remote --env demo",
+    "release:check": "node scripts/release-check.mjs",
+    "pack": "node scripts/pack.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.166.0"
+  }
+}

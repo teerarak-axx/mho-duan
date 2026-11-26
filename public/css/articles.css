@@ -1,0 +1,71 @@
+/* หมอด่วน — สไตล์เฉพาะหน้า /articles และ /articles/<slug> (โหลดผ่าน extraCss เฉพาะสองหน้านี้ ต่อจาก site.css)
+   ใช้ตัวแปร/คลาสของ site.css (ไม่ประกาศสีใหม่) · mobile-first · rem/clamp · ไม่มี style attribute/@import/url ภายนอก
+   แก้ไฟล์นี้แล้วต้องรัน `npm run build:assets` (อัปเดต ?v= ที่ลิงก์) */
+
+/* ---------- หน้ารายการ ---------- */
+.filter-bar { margin-bottom: clamp(1.25rem, 1rem + 1.5vw, 2rem); }
+.chip[aria-current="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }   /* ขาวบนทีลเข้ม 5.06:1 */
+.pager { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+.pager > :first-child { justify-self: start; }
+.pager > :last-child { justify-self: end; }
+.pager-info { margin: 0; text-align: center; }
+
+/* ---------- หน้าบทความ: หัวเรื่อง ---------- */
+.container.article-wrap { max-width: 62rem; }
+.article-head h1 { font-size: clamp(1.75rem, 1.2rem + 2.6vw, 2.75rem); }
+.breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin: 0 0 0.75rem; padding: 0; list-style: none; font-size: 0.9375rem; }
+.breadcrumb li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin: 0; }
+.breadcrumb li + li::before { content: "›" / ""; color: var(--ink-soft); }
+.breadcrumb a { display: inline-flex; align-items: center; min-height: 2.75rem; }   /* เป้าสัมผัส ≥ 44px */
+.breadcrumb [aria-current] { color: var(--ink-soft); }
+.art-cat { margin: 0 0 0.75rem; }
+.byline { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 1.25rem 0 0; font-size: 0.9375rem; color: var(--ink-soft); }
+.byline div { display: flex; flex-wrap: wrap; gap: 0 0.4rem; }
+.byline dt { font-weight: 600; color: var(--ink); }
+.byline dt::after { content: ":" / ""; }
+.byline dd { margin: 0; }
+
+/* ---------- เนื้อหา ---------- */
+.article-section { padding-block: clamp(1.5rem, 1rem + 2vw, 3rem) var(--space-section); }
+.article-cover { margin: 0 0 clamp(1.5rem, 1rem + 2vw, 2.5rem); overflow: hidden; border-radius: var(--radius); box-shadow: var(--shadow); background: var(--mint-soft); }
+.article-cover img { width: 100%; height: auto; max-height: min(32rem, 70svh); object-fit: cover; }
+.article-layout { display: grid; gap: clamp(1.25rem, 1rem + 2vw, 2.5rem); }
+.article-main { min-width: 0; max-width: 46rem; }
+.article-layout:not(.has-toc) .article-main { margin-inline: auto; }
+@media (min-width: 64rem) {
+  .article-layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .article-layout.has-toc .article-main { margin-inline: 0; }
+  .toc-box { position: sticky; top: 5.5rem; max-height: calc(100dvh - 7rem); overflow-y: auto; }
+}
+
+.toc { padding: 0.25rem 1.25rem 0.75rem; background: #fff; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); }
+.toc summary { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.toc ol { margin: 0; padding-left: 1.25rem; }
+.toc li { margin: 0; }
+.toc .toc-l3 { margin-left: 0.9rem; font-size: 0.9375rem; }
+.toc a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+.prose { font-size: 1.0625rem; line-height: 1.9; }
+.prose > :first-child { margin-top: 0; }
+.prose h2 { margin: 2em 0 0.6em; font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.75rem); }
+.prose h3 { margin: 1.6em 0 0.5em; }
+.prose p, .prose ul, .prose ol, .prose blockquote { margin-block: 0 1.1em; }
+.prose ul, .prose ol { padding-left: 1.5em; }
+.prose li { margin-bottom: 0.35em; }
+.prose blockquote { padding: 0.75rem 1.25rem; border-left: 0.3rem solid var(--teal-light); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--mint-soft); }
+.prose blockquote > :last-child { margin-bottom: 0; }
+.prose hr { margin: 2rem 0; border: 0; border-top: 2px solid var(--line-soft); }
+.prose code { padding: 0.1em 0.4em; border-radius: 0.4rem; background: var(--mint-soft); font-size: 0.9em; overflow-wrap: anywhere; }
+.prose img { max-width: 100%; height: auto; }
+/* เผื่อเนื้อหาที่เลื่อนได้ (ตัวแปลงตอนนี้ไม่สร้างตาราง/บล็อกโค้ด แต่ถ้าเพิ่มภายหลังต้องไม่ดันหน้าให้เลื่อนแนวนอน) */
+.prose table, .prose pre { display: block; max-width: 100%; overflow-x: auto; }
+
+.article-note { margin: 2rem 0 0; color: var(--ink-soft); }
+.article-block { margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }
+.article-block h2 { font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.75rem); }
+.refs { margin: 0; padding-left: 1.4em; }
+.refs li { margin: 0; }
+.refs a { display: block; padding-block: 0.5rem; }   /* สูง ≥ 44px; block = เลขลำดับอยู่บรรทัดแรกของลิงก์ยาวที่ขึ้นหลายบรรทัด */
+.article-back { margin: clamp(2rem, 1.5rem + 2vw, 3rem) 0 0; }
+
+@media print { .article-back, .toc-box { display: none; } }

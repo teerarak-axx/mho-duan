@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img"><title>ไลฟ์สไตล์และโภชนาการ</title><defs><linearGradient id="svc-lifestyle-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E8F87"/><stop offset="1" stop-color="#23C0B6"/></linearGradient><linearGradient id="svc-lifestyle-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23C0B6"/><stop offset="1" stop-color="#6BE2A8"/></linearGradient><linearGradient id="svc-lifestyle-v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B7C75"/><stop offset="1" stop-color="#0E8F87"/></linearGradient></defs><rect id="svc-lifestyle-tile" width="160" height="160" rx="46" fill="#E3F7F2"/>
+<path transform="translate(4 6)" d="M74,54 C62,43 36,47 36,77 C36,103 52,125 66,125 C71,125 72,122 74,122 C76,122 79,125 84,125 C98,125 112,103 112,77 C112,47 86,43 74,54 Z" fill="#0B7C75" fill-opacity=".14"/>
+<path d="M74,54 C62,43 36,47 36,77 C36,103 52,125 66,125 C71,125 72,122 74,122 C76,122 79,125 84,125 C98,125 112,103 112,77 C112,47 86,43 74,54 Z" fill="url(#svc-lifestyle-g)"/>
+<path d="M48,74 Q49,62 59,58" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/>
+<path d="M74,52 Q74,38 82,30" stroke="#0B3B38" stroke-width="6" stroke-linecap="round"/>
+<path d="M80,42 C86,26 102,24 112,28 C110,42 96,48 80,42 Z" fill="#6BE2A8"/>
+<g id="svc-lifestyle-badge"><circle cx="114" cy="118" r="26" fill="#FFFFFF"/><circle cx="114" cy="118" r="21" fill="#FFC24B"/><path d="M114,107 A11,11 0 1 0 125,118 A8.5,8.5 0 1 1 114,107 Z" fill="#0B3B38"/></g>
+</svg>

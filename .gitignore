@@ -1,0 +1,30 @@
+# ความลับ — ห้าม commit เด็ดขาด
+.dev.vars
+.env
+.env.*
+
+# เครื่องมือ Cloudflare / Node
+.wrangler/
+node_modules/
+.dev.vars.*
+!.dev.vars.example
+.npmrc
+*.pem
+*.key
+
+# ไฟล์ชั่วคราว
+*.log
+.DS_Store
+test-results/
+playwright-report/
+
+# ไฟล์ส่งออก/สำรองฐานข้อมูล (มีข้อมูลจริง ห้ามเก็บในโฟลเดอร์โปรเจกต์) — migrations/*.sql ต้อง commit
+*.sql
+!migrations/*.sql
+backups/
+*.dump
+*.sqlite*
+*.db
+*.db-*
+*.bak
+*.csv

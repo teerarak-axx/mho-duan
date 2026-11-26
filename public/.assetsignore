@@ -1,0 +1,7 @@
+# ไฟล์ที่อยู่ใน public/ แต่ไม่ต้องอัปโหลด/เสิร์ฟเป็น Static Assets (รูปแบบเดียวกับ .gitignore; ตรวจแล้วว่า wrangler ที่ติดตั้งอ่านไฟล์นี้ — ดู createAssetsIgnoreFunction)
+# _headers / _redirects / .assetsignore ถูกซ่อนอัตโนมัติอยู่แล้ว
+.gitkeep
+.DS_Store
+Thumbs.db
+*.map
+*.bak

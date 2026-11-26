@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img"><title>ติดตามอาการต่อเนื่อง</title><defs><linearGradient id="svc-followup-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E8F87"/><stop offset="1" stop-color="#23C0B6"/></linearGradient><linearGradient id="svc-followup-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23C0B6"/><stop offset="1" stop-color="#6BE2A8"/></linearGradient><linearGradient id="svc-followup-v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B7C75"/><stop offset="1" stop-color="#0E8F87"/></linearGradient></defs><rect id="svc-followup-tile" width="160" height="160" rx="46" fill="#E3F7F2"/>
+<rect x="34" y="34" width="88" height="86" rx="18" fill="#0B7C75" fill-opacity=".14"/>
+<rect x="28" y="26" width="88" height="86" rx="18" fill="#FFFFFF"/>
+<rect x="44" y="40" width="28" height="8" rx="4" fill="url(#svc-followup-v)"/>
+<path d="M42,62 H102 M42,78 H102 M42,94 H102" stroke="#0B3B38" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>
+<path d="M42,96 L58,80 L72,88 L88,66 L102,56" stroke="#23C0B6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="42" cy="96" r="5" fill="#FFFFFF" stroke="#23C0B6" stroke-width="3.5"/><circle cx="58" cy="80" r="5" fill="#FFFFFF" stroke="#23C0B6" stroke-width="3.5"/><circle cx="72" cy="88" r="5" fill="#FFFFFF" stroke="#23C0B6" stroke-width="3.5"/><circle cx="88" cy="66" r="5" fill="#FFFFFF" stroke="#23C0B6" stroke-width="3.5"/><circle cx="102" cy="56" r="6.5" fill="#FFC24B" stroke="#0B7C75" stroke-width="3.5"/>
+<g id="svc-followup-badge"><circle cx="114" cy="118" r="26" fill="#FFFFFF"/><circle cx="114" cy="118" r="21" fill="#FFC24B"/><path d="M123,118 A9,9 0 1 1 114,109" stroke="#0B3B38" stroke-width="4.5" stroke-linecap="round"/><path d="M112,103 L121,109 L112,115 Z" fill="#0B3B38" stroke="#0B3B38" stroke-width="2" stroke-linejoin="round"/></g>
+</svg>

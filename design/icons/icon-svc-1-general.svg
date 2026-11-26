@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img"><title>ปรึกษาแพทย์ทั่วไป</title><defs><linearGradient id="svc-general-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E8F87"/><stop offset="1" stop-color="#23C0B6"/></linearGradient><linearGradient id="svc-general-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23C0B6"/><stop offset="1" stop-color="#6BE2A8"/></linearGradient><linearGradient id="svc-general-v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B7C75"/><stop offset="1" stop-color="#0E8F87"/></linearGradient></defs><rect id="svc-general-tile" width="160" height="160" rx="46" fill="#E3F7F2"/>
+<path d="M52,36 V64 Q52,96 82,96 Q112,96 112,64 V36" stroke="#0B7C75" stroke-opacity=".14" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 6)"/>
+<path d="M48,30 V62 Q48,94 80,94 Q112,94 112,62 V30" stroke="#0B7C75" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M80,94 V108 Q80,124 94,124 H98" stroke="#0B7C75" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="48" cy="28" r="7.5" fill="#0B3B38"/><circle cx="112" cy="28" r="7.5" fill="#0B3B38"/>
+<rect x="60" y="40" width="40" height="40" rx="12" fill="url(#svc-general-g)"/><path d="M80,49 V71 M69,60 H91" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+<g id="svc-general-badge"><circle cx="114" cy="118" r="26" fill="#FFFFFF"/><circle cx="114" cy="118" r="21" fill="#FFC24B"/><circle cx="114" cy="118" r="10" fill="#FFFFFF" stroke="#0B3B38" stroke-width="4"/></g>
+</svg>

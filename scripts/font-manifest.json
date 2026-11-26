@@ -1,0 +1,10 @@
+{
+  "note": "SHA-256 ของไฟล์ต้นฉบับใน design/fonts ที่ส่งมอบ (IBM Plex Sans Thai, SIL OFL 1.1) — เปลี่ยนค่านี้ต้องมีเหตุผลและแจ้งผู้ใช้",
+  "files": {
+    "IBMPlexSansThai-Regular.ttf": "eee061d1bac39be40f9bb94498898cd1894f5d3d9a2f0ee6cbd48a6bd03d052b",
+    "IBMPlexSansThai-SemiBold.ttf": "9d7526a0c8dfad63c49815d0cce9eea1026f018468b81c579997e953620a67d3",
+    "IBMPlexSansThai-Medium.ttf": "46ba1b7365cc2c583914f23914cce46e836a72662e34f6e3029b15aaa10b792e",
+    "IBMPlexSansThai-Bold.ttf": "f88fbe0a3717c93deddf4b13e50a05c9adcd38f58d675d9d5d0b869961851667",
+    "OFL-IBMPlexSansThai.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da"
+  }
+}
