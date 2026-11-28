@@ -71,6 +71,7 @@ const XML_CACHE = 'public, max-age=300'
 async function route(request, env, path, lang) {
   // http:// บนโฮสต์ที่ไม่ใช่ localhost: GET/HEAD พาไป https (308), เมธอดอื่น 403 — ทุกหน้า ไม่ใช่แค่หลังบ้าน
   // ไม่พึ่ง "Always Use HTTPS" ของ Cloudflare เพราะ *.workers.dev ตั้งไม่ได้ (ไฟล์ใน public/ ที่ ASSETS เสิร์ฟตรงไม่ผ่านจุดนี้ — หน้า HTML ถูกพาไปก่อนอยู่แล้ว)
+  // ต้องคู่กับ run_worker_first "/*" ใน wrangler.jsonc: คำขอที่ตกมาจาก Static Assets เห็น request.url เป็น https เสมอ (security-reports ข้อ 1)
   if (isInsecureRemote(request)) return insecureTransport(env, request)
 
   // หลังบ้าน: ด่านเดียว default-deny (ดู src/admin.mjs) — ต้องมาก่อนทุกอย่าง (ก่อนตรวจภาษา/เมธอด/redirect ที่อยู่แบบเดียว)

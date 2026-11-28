@@ -9,6 +9,9 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
 
 # ===== แคช (Cache-Control) ต่อโฟลเดอร์ — กฎหลายข้อที่ตรงกับ path เดียวกันจะ "ต่อ" header เข้าด้วยกัน จึงห้ามใส่ header ซ้ำกับกฎ /* =====
 # ฟอนต์: ชื่อไฟล์มีเวอร์ชัน (mho-thai-sans-400.v1.woff2) เปลี่ยนไฟล์ = เปลี่ยนชื่อ (v2) จึงแคชยาว 1 ปีแบบ immutable ได้

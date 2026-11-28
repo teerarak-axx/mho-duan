@@ -11,8 +11,11 @@
   // ไฟล์ใน public/ ถูกเสิร์ฟโดย Static Assets ก่อนเสมอ (ไม่นับโควตาคำขอของ Worker)
   // คำขอที่ "ไม่ตรงกับไฟล์ใดใน public/" (เช่น /, /about, /articles/x) จะตกมาที่ Worker
   // ห้ามวางไฟล์ .html ใน public/ (จะถูกเสิร์ฟข้าม Worker)
-  // - run_worker_first (ขั้น 6, defense-in-depth): คำขอ /admin*, /api/admin*, /_admin* ไปที่ Worker (ด่านหลังบ้านใน src/admin.mjs) ก่อนเสมอ
-  //   แม้มีใครเผลอวางไฟล์ชื่อตรงกันใน public/ ก็ไม่ถูกเสิร์ฟข้ามการตรวจสิทธิ์ (ไฟล์สถิตย์อื่นไม่ผ่าน Worker ไม่กินโควตา)
+  // - run_worker_first: ทุก path ไปที่ Worker ก่อน ยกเว้นโฟลเดอร์ไฟล์สถิตย์ใน public/ (กฎ "!" = เสิร์ฟตรง ไม่ผ่าน Worker ไม่กินโควตา)
+  //   เหตุผล (security-reports ข้อ 1): คำขอที่ "ตกมา" จาก Static Assets ถึง Worker เห็น request.url เป็น https แม้ไคลเอนต์มาทาง http
+  //   จึงพาไป https ไม่ได้ — คำขอที่ run_worker_first เห็นโปรโตคอลจริง (ยืนยันบนเว็บจริง: /admin ได้ 308, /healthz ได้ 200)
+  //   หลังบ้าน (/admin*, /api/admin*, /_admin*) ยังผ่านด่าน src/admin.mjs ก่อนเสมอ แม้มีไฟล์ชื่อชนใน public/
+  //   เพิ่มโฟลเดอร์ใหม่ใน public/ ต้องเพิ่ม "!/<โฟลเดอร์>/*" ที่นี่ด้วย ไม่งั้นไฟล์จะ 404 (มีเทสต์ใน test/config.test.mjs)
   // - html_handling "none": ไม่แปลง /about -> about.html และไม่แปลง / -> index.html
   // - not_found_handling "none": ไม่ตรงไฟล์ = ส่งให้ Worker ตอบเอง (รวมถึง 404)
   // - binding ASSETS: ให้ Worker เรียกไฟล์สถิตย์เองได้เมื่อจำเป็น
@@ -22,7 +25,7 @@
     "binding": "ASSETS",
     "html_handling": "none",
     "not_found_handling": "none",
-    "run_worker_first": ["/admin*", "/api/admin*", "/_admin*"]
+    "run_worker_first": ["/*", "!/brand/*", "!/css/*", "!/fonts/*", "!/icons/*", "!/illustrations/*", "!/js/*"]
   },
 
   "d1_databases": [

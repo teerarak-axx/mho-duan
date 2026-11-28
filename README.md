@@ -104,7 +104,7 @@ npx wrangler secret put IP_HMAC_KEY               # วางค่าจาก:
 - HTTPS บังคับ: `http://` ที่ไม่ใช่ localhost ทุกหน้า (สาธารณะ + หลังบ้าน) ไม่เสิร์ฟเนื้อหา/ไม่รับ POST (GET -> 308 ไป https, เมธอดอื่น -> 403) — ทดสอบผ่านมือถือจริงทาง IP ในวง LAN (`http://192.168.x.x`) จะถูกพาไป https และใช้ไม่ได้ ให้ใช้ localhost หรืออุโมงค์ https แทน
 - ออกจากระบบ: ลบเซสชัน + `Clear-Site-Data: "cache"` + `public/js/admin.js` (โหลดเฉพาะหน้าหลังบ้าน) โหลดหน้าใหม่เมื่อเบราว์เซอร์กู้หน้าจาก back/forward cache กันการกด "ย้อนกลับ" แล้วเห็นแดชบอร์ดเก่า
 - log เหตุการณ์ล็อกอิน (`src/audit.mjs` ช่องทางเดียว): แค่ชนิด (`login_failed` / `login_locked` / `login_success` / `logout` / `unconfigured`) + เวลา + `ip_hash` ย่อ 12 ตัว — ไม่มีรหัส โทเคน คุกกี้ หรือ IP ดิบ
-- ด่านหลังบ้านใช้พาธที่ normalize ที่เดียว (ถอดรหัส %xx, ตัวพิมพ์เล็ก, ยุบ `/` ซ้ำ) ทั้งตอนตัดสินว่าเป็นหลังบ้านและตอนเลือกเส้นทาง; `route()` โยนทันทีถ้าพาธไม่ใช่รูปหลังบ้านแบบ canonical; `run_worker_first` ใน `wrangler.jsonc` ส่ง `/admin*`, `/api/admin*`, `/_admin*` ผ่าน Worker ก่อนไฟล์สถิตย์เสมอ (defense-in-depth)
+- ด่านหลังบ้านใช้พาธที่ normalize ที่เดียว (ถอดรหัส %xx, ตัวพิมพ์เล็ก, ยุบ `/` ซ้ำ) ทั้งตอนตัดสินว่าเป็นหลังบ้านและตอนเลือกเส้นทาง; `route()` โยนทันทีถ้าพาธไม่ใช่รูปหลังบ้านแบบ canonical; `run_worker_first` ใน `wrangler.jsonc` ส่งทุก path (รวม `/admin*`, `/api/admin*`, `/_admin*`) ผ่าน Worker ก่อนไฟล์สถิตย์เสมอ ยกเว้นโฟลเดอร์ไฟล์สถิตย์ใน `public/` (defense-in-depth และทำให้ Worker เห็น `http://` จริงจึงพาไป https ได้ทุกหน้า — เพิ่มโฟลเดอร์ใหม่ใน `public/` ต้องเพิ่ม `"!/<โฟลเดอร์>/*"` ด้วย)
 - default-deny: ทุกเส้นทาง `/admin*`, `/api/admin*` ผ่านด่านเดียวใน `src/admin.mjs` (`adminRoute`) — เส้นทางที่ลืมใส่ `public: true` ต้องล็อกอินเสมอ; หน้าหลังบ้านทุกหน้า `noindex` + `Cache-Control: no-store` แม้ตั้ง `SITE_INDEXABLE=1`
 
 ### ข้อจำกัดที่รู้ (ยอมรับในขั้นนี้)
@@ -380,7 +380,8 @@ curl -s https://เว็บของคุณ/healthz                  # ต้
 curl -s -o /dev/null -w "%{http_code}\n" https://เว็บของคุณ/admin/login      # ต้องได้ 200
 curl -s https://เว็บของคุณ/robots.txt               # ไม่ตั้ง SITE_INDEXABLE = Disallow: /   ·  ตั้งแล้ว = Allow + บรรทัด Sitemap:
 curl -s https://เว็บของคุณ/sitemap.xml | head -5    # ต้องเป็น XML (ต้องมี SITE_URL)
-curl -sI https://เว็บของคุณ/ | grep -iE "content-security-policy|x-content-type|x-frame|strict-transport|x-robots-tag"
+curl -sI https://เว็บของคุณ/ | grep -iE "content-security-policy|x-content-type|x-frame|strict-transport|x-robots-tag|cross-origin"
+curl -sI http://เว็บของคุณ/ | head -3             # ต้องได้ 308 และ Location: https://... (ถ้าได้ 200 = ดูข้อ 4 ของ "9) โดเมนของตัวเอง")
 ```
 
 - `curl -I` ต้องเห็น `Content-Security-Policy` (ไม่มี `unsafe-inline`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Strict-Transport-Security`; และ `X-Robots-Tag: noindex, nofollow` เมื่อไม่ได้ตั้ง `SITE_INDEXABLE` (ตั้งแล้วต้อง **ไม่มี** ในหน้าสาธารณะ แต่ `/admin/login` ยังมีเสมอ)
@@ -405,7 +406,7 @@ curl -sI https://เว็บของคุณ/ | grep -iE "content-security-po
      }
      ```
      ยืนยันแล้วด้วย `unstable_readConfig` ของ wrangler ที่ติดตั้ง (ทดสอบกับสำเนา): ไม่ override → `env.demo` ได้ `routes` และ `workers_dev:false` ของเว็บจริง; ใส่สองบรรทัดข้างบน → `env.demo` ได้ `routes: []` และ `workers_dev: true`, เว็บจริงไม่เปลี่ยน. `npm run release:check` ล้มถ้ามี routes/`workers_dev:false` ระดับบนแต่ `env.demo` ไม่ override
-4. เปิด **Always Use HTTPS** (Cloudflare dashboard → SSL/TLS → Edge Certificates — ชื่อเมนูตามที่จำได้ ยังไม่ได้ตรวจกับหน้าปัจจุบัน) — Worker พา http -> https ให้อยู่แล้ว (ทุกหน้า HTML) ข้อนี้เป็นชั้นเสริมที่ครอบคลุมไฟล์ใน public/ ด้วย
+4. เปิด **Always Use HTTPS** (Cloudflare dashboard → SSL/TLS → Edge Certificates — ชื่อเมนูตามที่จำได้ ยังไม่ได้ตรวจกับหน้าปัจจุบัน) — Worker พา http -> https ให้อยู่แล้วทุกหน้า (`run_worker_first: "/*"` ใน `wrangler.jsonc`) ข้อนี้เป็นชั้นเสริมที่ครอบคลุมไฟล์ใน public/ ด้วย
 5. **แนะนำ:** ตั้ง Cloudflare WAF/Rate Limiting และ **Cloudflare Access** หน้า `/admin*` (ชั้นล็อกอินที่สอง) — ข้อจำกัด/ราคา/ความพร้อมในแผนฟรีผมยังไม่ได้ตรวจ; ระบบมีการจำกัดเดารหัสในตัวอยู่แล้ว (ดูหัวข้อ "หลังบ้าน: ล็อกอิน")
 
 ### 10) สำรองข้อมูล / ย้อนกลับ / เปลี่ยนรหัส
@@ -448,6 +449,23 @@ npm audit
 npx wrangler deploy --dry-run --outdir <โฟลเดอร์ว่าง>     # build โดยไม่อัปโหลด ไม่ต้องล็อกอิน — ดูขนาดบันเดิลและจำนวนไฟล์ assets
 ```
 
+## ผลการตรวจความปลอดภัย (รอบ 27–28 พ.ย. 2026) — สรุปสิ่งที่แก้ และสิ่งที่ต้องตั้งเอง
+
+รายงานฉบับเต็ม (ไม่ commit — อยู่ใน `security-reports/`) ไม่พบช่องโหว่ระดับ critical / high / medium สิ่งที่แก้ในรอบนี้:
+
+- **http → https ทุกหน้า:** `run_worker_first: "/*"` ใน `wrangler.jsonc` (ยกเว้นโฟลเดอร์ไฟล์สถิตย์ใน `public/`) ทำให้ Worker เห็น http จริงและพาไป https ด้วย 308 (ก่อนหน้านี้เฉพาะ `/admin*` ที่ทำได้)
+- **COOP / CORP / X-Permitted-Cross-Domain-Policies:** เพิ่มใน `src/headers.mjs` และ `public/_headers` (เทสต์เทียบให้ตรงกัน)
+
+**ยังไม่ได้แก้ในโค้ด (ตามที่รายงานแนะนำ):** HSTS ยังไม่มี `includeSubDomains` / `preload` จนกว่าจะยืนยันทุกซับโดเมนรองรับ https
+
+**สิ่งที่ต้องตั้งเองใน Cloudflare (ทำในโค้ดไม่ได้):**
+- **Minimum TLS Version = 1.2** (SSL/TLS → Edge Certificates) — ตอนนี้ยังรับ TLS 1.0/1.1 ทำให้ SSL Labs ได้เกรด B (ตั้งได้เมื่อใช้โดเมนของตัวเอง)
+- **Always Use HTTPS** — ดูข้อ 4 ในหัวข้อ "โดเมนของตัวเอง"
+- **Cloudflare Access หรือ WAF/Rate Limiting** สำหรับ `/admin*` (ดูข้อ 5 ในหัวข้อ "โดเมนของตัวเอง")
+- **`ADMIN_PASSWORD`** ยาวและสุ่ม ≥ 20 ตัวอักษร (ผู้ตรวจไม่ได้ดูค่านี้จริง เจ้าของเว็บต้องยืนยันเอง)
+
+ตรวจซ้ำหลัง deploy: `curl -sI http://<โดเมน>/about | head -3` ต้องได้ `308` และ `Location: https://...`
+
 ## ลิขสิทธิ์และใบอนุญาตของส่วนประกอบ
 
 | ส่วนประกอบ | ที่มา / ใบอนุญาต |
@@ -479,11 +497,15 @@ npm run pack -- ../ส่งมอบ-ลูกค้า        # โฟลเ�
 6. `npm ci` + `npm audit`; แนะนำ Cloudflare WAF/Rate Limiting และ Cloudflare Access หน้า `/admin`
    - เมื่อใช้โดเมนจริงพร้อม WAF/Access: ตั้ง `"workers_dev": false` ที่ระดับบนของ `wrangler.jsonc` ของลูกค้า (ปิด `<ชื่อ>.<subdomain>.workers.dev` ที่เลี่ยง WAF/Access ได้) — **ไม่ได้ตั้งไว้ในไฟล์นี้โดยตั้งใจ** เพราะเดโมต้องใช้ workers.dev; ถ้าตั้งและยังมีเดโมต้อง override `"workers_dev": true` + `"routes": []` ใน `env.demo` (ดู "Deploy" ข้อ 9)
    - เปิด **"Always Use HTTPS"** ที่ Cloudflare (SSL/TLS > Edge Certificates) — Worker พา http -> https ให้อยู่แล้ว (ทุกหน้า HTML) ข้อนี้เป็นชั้นเสริมที่ครอบคลุมไฟล์ใน public/ ด้วย; `ADMIN_PASSWORD` ใช้รหัสสุ่ม ≥ 20 ตัว
+   - ตั้ง **Minimum TLS Version = 1.2** (SSL/TLS > Edge Certificates) — `workers.dev` รับ TLS 1.0/1.1 อยู่ (SSL Labs ให้เกรด B) แก้ในโค้ดไม่ได้; หลังตั้งให้วัดซ้ำที่ SSL Labs
+   - ตรวจ http→https ด้วยคำสั่งในหัวข้อ "ตรวจหลัง deploy" ข้อ 8 (ต้องได้ 308) — ถ้ายังได้ 200 แสดงว่า Cloudflare เสิร์ฟคำขอนั้นโดยไม่ผ่าน Worker ให้เปิด Always Use HTTPS (ข้อบน) เป็นทางแก้หลัก
 7. เนื้อหาสุขภาพ: ต้องมีผู้เชี่ยวชาญตัวจริงตรวจทาน — ดู docs/PLAN.md
 
 ## Header ความปลอดภัย / CSP
 
 - Worker ใส่ header ชุดเดียวกันทุกคำตอบ (`src/headers.mjs`): CSP (`script-src 'self'`, `style-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'` ...),
-  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS, `Permissions-Policy`, `Cache-Control: no-store` (ยกเว้น `/img/*` = immutable ในขั้น 7)
+  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS (`max-age=31536000` — ยังไม่ใส่ `includeSubDomains`/`preload` จนกว่าจะตรวจทุกซับโดเมนแล้ว เพราะย้อนกลับยาก), `Permissions-Policy`,
+  `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none`, `Cache-Control: no-store` (ยกเว้น `/img/*` = immutable ในขั้น 7)
+  - ไม่ใส่ COEP โดยตั้งใจ (เสี่ยงทำรูป/ฟอนต์พัง และเว็บนี้ไม่ต้องใช้)
 - ไฟล์สถิตย์ใน `public/` ไม่ผ่าน Worker จึงใช้ `public/_headers` ชุดเดียวกัน (เทสต์เทียบให้ตรงกัน)
 - **ห้ามผ่อน CSP** และห้ามใส่ `style="..."`/`<style>` ในหน้าที่เรนเดอร์ — ใช้คลาส CSS หรือ `el.style.setProperty` ใน JS ไฟล์ภายนอก; ฟอนต์ใช้โฮสต์เองเท่านั้น

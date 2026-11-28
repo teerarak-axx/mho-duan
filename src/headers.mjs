@@ -37,6 +37,8 @@ export const PERMISSIONS_POLICY = [
 export const HSTS = 'max-age=31536000'
 
 // header ที่ใช้ร่วมกับ public/_headers (ห้ามมี X-Robots-Tag ในนี้ — ขึ้นกับ SITE_INDEXABLE ต่อคำขอ)
+// COOP/CORP same-origin: กันหน้าอื่นเปิด/ดึงทรัพยากรของเว็บนี้แบบข้ามต้นทาง (Spectre-style, cross-site leak) — ไม่ใส่ COEP (เสี่ยงทำของพัง ไม่จำเป็นกับเว็บนี้)
+// X-Permitted-Cross-Domain-Policies none: ปิดไฟล์นโยบายข้ามโดเมนของ Flash/PDF (ข้อ 6 ใน security-reports)
 export const SHARED_SECURITY_HEADERS = {
   'Content-Security-Policy': CSP,
   'X-Content-Type-Options': 'nosniff',
@@ -44,6 +46,9 @@ export const SHARED_SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Strict-Transport-Security': HSTS,
   'Permissions-Policy': PERMISSIONS_POLICY,
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Permitted-Cross-Domain-Policies': 'none',
 }
 
 // CSP ของ /img/<id> (ไบต์รูปจากฐานข้อมูล): ไม่โหลด/รันอะไรเลย + sandbox — ต่อให้มีไบต์แปลกปลอมหลุดมาก็เปิดเป็นเอกสารรันสคริปต์ไม่ได้

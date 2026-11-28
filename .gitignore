@@ -28,3 +28,6 @@ backups/
 *.db-*
 *.bak
 *.csv
+
+# รายงานสแกนความปลอดภัย (อาจมีรายละเอียดช่องโหว่) — ห้าม commit
+security-reports/

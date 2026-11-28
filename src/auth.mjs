@@ -83,10 +83,17 @@ export async function passwordMatches(cfg, submitted) {
 // จึงไม่มีทางเข้าเงื่อนไขนี้ได้ (มีเทสต์ทั้งสองทาง)
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
+// CF-Visitor: Cloudflare ใส่โปรโตคอลที่ไคลเอนต์ใช้จริง ({"scheme":"http"|"https"}) — ใช้ตรวจเพิ่มเมื่อ request.url ของคำขอ
+// ที่ตกมาจาก Static Assets อาจไม่บอกว่าเป็น http (ดู security-reports/REPORT-FOR-DEV.md ข้อ 1) ค่านี้ใช้ได้แค่ "พาไป https" จึงปลอมให้เกิดความเสียหายไม่ได้
+const clientScheme = (request) => /"scheme"\s*:\s*"(https?)"/i.exec(request.headers.get('CF-Visitor') ?? '')?.[1].toLowerCase() ?? null
+
 // http:// บนโฮสต์ที่ไม่ใช่ loopback = ช่องทางไม่ปลอดภัย: หลังบ้านไม่เสิร์ฟฟอร์ม/ไม่รับ POST (ดู src/admin.mjs)
+// หรือ https ที่ Cloudflare บอกว่าไคลเอนต์มาทาง http (ให้พาไป https เหมือนกัน)
 export function isInsecureRemote(request) {
   const u = new URL(request.url)
-  return u.protocol !== 'https:' && !(u.protocol === 'http:' && LOCAL_HOSTS.has(u.hostname))
+  if (u.protocol === 'http:') return !LOCAL_HOSTS.has(u.hostname)
+  if (u.protocol !== 'https:') return true
+  return clientScheme(request) === 'http' && !LOCAL_HOSTS.has(u.hostname)
 }
 
 export function cookieProfile(request) {

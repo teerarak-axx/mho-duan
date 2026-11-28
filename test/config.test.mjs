@@ -1,7 +1,7 @@
 // ตรวจไฟล์ตั้งค่า: wrangler.jsonc (M1, L4), .dev.vars.example (L1), .gitignore (L5), README (ข้อจำกัด/ npm ci)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')
@@ -50,11 +50,20 @@ test('L4: preview_urls ปิด (ชื่อค่าตรงกับ config
   if (existsSync(schemaPath)) assert.ok(readFileSync(schemaPath, 'utf8').includes('"preview_urls"'), 'wrangler ที่ติดตั้งไม่รู้จัก preview_urls')
 })
 
-test('assets: html_handling/not_found_handling = none และ run_worker_first เฉพาะเส้นทางหลังบ้าน (ไฟล์สถิตย์อื่นไม่กินโควตา Worker)', () => {
+test('assets: html_handling/not_found_handling = none และ run_worker_first ทุก path ยกเว้นโฟลเดอร์ไฟล์สถิตย์ (security-reports ข้อ 1)', () => {
   assert.equal(wrangler.assets.html_handling, 'none')
   assert.equal(wrangler.assets.not_found_handling, 'none')
-  assert.deepEqual(wrangler.assets.run_worker_first, ['/admin*', '/api/admin*', '/_admin*'], 'defense-in-depth: ไฟล์ที่ชื่อชนเขตหลังบ้านต้องผ่านด่านของ Worker ก่อนเสมอ')
   assert.equal(wrangler.assets.binding, 'ASSETS')
+  const [first, ...rest] = wrangler.assets.run_worker_first
+  assert.equal(first, '/*', 'ทุก path ผ่าน Worker ก่อน — Worker จึงเห็น http จริงและพาไป https ได้')
+  // ยกเว้นได้เฉพาะ "!/<โฟลเดอร์>/*" — ห้ามยกเว้นเขตหลังบ้าน (defense-in-depth: ไฟล์ชื่อชนต้องผ่านด่านของ Worker ก่อนเสมอ)
+  const excluded = rest.map((r) => /^!\/([a-z0-9-]+)\/\*$/.exec(r)?.[1])
+  assert.ok(excluded.every(Boolean), `รูปแบบข้อยกเว้นไม่ถูกต้อง: ${rest}`)
+  for (const d of excluded) assert.ok(!/^(admin|api|_admin)/.test(d), `ห้ามยกเว้น /${d}/*`)
+  // ทุกโฟลเดอร์ใน public/ ต้องถูกยกเว้น (ไม่งั้นไฟล์ 404 เพราะ Worker ไม่ส่งต่อให้ ASSETS) และไม่มีไฟล์ที่ระดับบนสุดที่ต้องเสิร์ฟ
+  const entries = readdirSync(new URL('../public/', import.meta.url), { withFileTypes: true })
+  assert.deepEqual(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort(), [...excluded].sort())
+  assert.deepEqual(entries.filter((e) => e.isFile()).map((e) => e.name).sort(), ['.assetsignore', '_headers'])
 })
 
 test('L1: .dev.vars.example ไม่ตั้ง DEMO_MODE จริง และไม่มี DEBUG_ROUTES (ลบแล้ว); รหัสตัวอย่างไม่ใช่ค่าที่ใช้จริงได้', () => {

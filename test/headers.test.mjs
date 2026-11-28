@@ -249,6 +249,26 @@ test('ขั้น 9: ไม่มี debug.mjs / _debug / DEBUG_ROUTES / design
   }
 })
 
+// security-reports ข้อ 1: หน้าสาธารณะต้องถูกพาไป https ทุกเส้นทางของ Worker รวมถึงกรณีที่ request.url เป็น https แต่ CF-Visitor บอกว่าไคลเอนต์มาทาง http
+test('ข้อ 1 (security-reports): http ที่ไม่ใช่ localhost และ CF-Visitor=http ถูกพาไป https (308, path+query คงเดิม); https จริงและ localhost ไม่กระทบ', async () => {
+  const env = {}
+  const via = await worker.fetch(new Request(BASE + '/healthz?x=1', { headers: { 'CF-Visitor': '{"scheme":"http"}' } }), env)
+  assert.equal(via.status, 308)
+  assert.equal(via.headers.get('Location'), BASE + '/healthz?x=1')
+  assert.equal((await worker.fetch(new Request(BASE + '/healthz', { headers: { 'CF-Visitor': '{"scheme":"https"}' } }), env)).status, 200)
+  assert.equal((await worker.fetch(new Request('http://example.com/healthz'), env)).status, 308)
+  assert.equal((await worker.fetch(new Request('http://localhost:8787/healthz'), env)).status, 200)
+})
+
+// security-reports ข้อ 6: COOP/CORP/X-Permitted-Cross-Domain-Policies ต้องอยู่ในทุกคำตอบของ Worker (และใน _headers ตาม test ด้านบน)
+test('ข้อ 6 (security-reports): ทุกคำตอบของ Worker มี COOP/CORP same-origin และ X-Permitted-Cross-Domain-Policies none', async () => {
+  const res = await worker.fetch(new Request(BASE + '/healthz'), {})
+  assert.equal(res.headers.get('Cross-Origin-Opener-Policy'), 'same-origin')
+  assert.equal(res.headers.get('Cross-Origin-Resource-Policy'), 'same-origin')
+  assert.equal(res.headers.get('X-Permitted-Cross-Domain-Policies'), 'none')
+  assert.ok(!res.headers.has('Cross-Origin-Embedder-Policy'), 'ไม่ใส่ COEP (เสี่ยงทำของพัง)')
+})
+
 test('หน้าแรก: โหมดปกติบน DB ว่างไม่ seed ขึ้นด้วยค่าเริ่มต้นในโค้ด; โหมด demo seed และมี marker', sqliteOpts, async () => {
   _resetSeedCheckForTests()
   const db = createD1()
