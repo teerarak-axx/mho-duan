@@ -36,12 +36,13 @@ test('M1: env.demo ประกาศ d1_databases ซ้ำ (wrangler ไม่
   assert.notEqual(demo.database_id, main.database_id, 'database_id ต่างกัน — ในเครื่องจะไม่ใช้ไฟล์ SQLite เดียวกัน')
 })
 
-test('ไม่มีความลับใน vars: ADMIN_PASSWORD / IP_HMAC_KEY / DEBUG_ROUTES / SITE_INDEXABLE=1 ไม่อยู่ใน wrangler.jsonc', () => {
+test('ไม่มีความลับใน vars; SITE_INDEXABLE=1 ไม่อยู่ในบล็อกหลัก (เปิดได้เฉพาะ env.demo พร้อม SITE_URL https)', () => {
   const all = [wrangler.vars ?? {}, ...Object.values(wrangler.env ?? {}).map((e) => e.vars ?? {})]
   for (const vars of all) {
     for (const k of ['ADMIN_PASSWORD', 'IP_HMAC_KEY', 'DEBUG_ROUTES']) assert.ok(!(k in vars), `${k} ต้องเป็น secret/.dev.vars เท่านั้น`)
-    assert.notEqual(vars.SITE_INDEXABLE, '1', 'SITE_INDEXABLE=1 ตั้งเฉพาะเว็บลูกค้าจริงผ่านตัวแปรของลูกค้า')
+    if (vars.SITE_INDEXABLE === '1') assert.match(vars.SITE_URL ?? '', /^https:\/\//, 'SITE_INDEXABLE=1 ต้องมี SITE_URL https')
   }
+  assert.notEqual(wrangler.vars?.SITE_INDEXABLE, '1', 'บล็อกหลัก (ของลูกค้า) ห้ามเปิดทำดัชนี')
 })
 
 test('L4: preview_urls ปิด (ชื่อค่าตรงกับ config-schema ของ wrangler ที่ติดตั้ง)', () => {

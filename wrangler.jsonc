@@ -45,7 +45,7 @@
   // - ADMIN_PASSWORD, IP_HMAC_KEY (ขั้น 6) = secret เท่านั้น (.dev.vars / wrangler secret put) ห้ามอยู่ใน vars
   // - SITE_URL / SITE_INDEXABLE / AI_TRAINING (ขั้น 8 — ดู README หัวข้อ "SEO / AEO / GEO"):
   //     SITE_URL = ที่อยู่จริงของเว็บ (ใช้ประกอบ canonical/og/sitemap/llms.txt/JSON-LD; ไม่ตั้ง = ไม่มี URL เต็ม, sitemap/llms ตอบ 404)
-  //     SITE_INDEXABLE ไม่ตั้ง = noindex ทั้งเว็บ (ตั้งเป็น "1" เฉพาะเว็บลูกค้าจริงที่พร้อมแล้ว — ห้ามใส่ในไฟล์ที่ส่งมอบเดโม; มีเทสต์ตรวจ)
+  //     SITE_INDEXABLE ไม่ตั้ง = noindex ทั้งเว็บ (บล็อกหลักของลูกค้าห้ามใส่ในไฟล์ที่ส่งมอบ; มีเทสต์ตรวจ — เปิดเฉพาะ env.demo ของเรา)
   //     AI_TRAINING = "block" เพื่อห้ามตัวเก็บข้อมูลฝึกโมเดล AI ใน robots.txt (ค่าเริ่มต้น = อนุญาต)
   //   ลูกค้าจริงตั้งในไฟล์ของตัวเองเป็นบล็อก vars เช่น  "vars": { "SITE_URL": "https://www.example.com", "SITE_INDEXABLE": "1" }
   // - DEMO_MODE ไม่เกี่ยวกับการแสดงรหัสแอดมิน: เดโมออนไลน์ "ไม่แสดงรหัส" เสมอ (CLAUDE.md)
@@ -59,8 +59,11 @@
   // ทางเลือกถ้าไม่อยากใช้ env: รันแบบ npx wrangler dev --var DEMO_MODE:1 (ทดสอบในเครื่องเท่านั้น)
   "env": {
     "demo": {
+      // SITE_INDEXABLE=1 เฉพาะเดโม (เจ้าของเว็บสั่งให้ค้นเจอ 4 ธ.ค. 2026) — ย้ายโดเมนเมื่อไรให้แก้ SITE_URL
       "vars": {
-        "DEMO_MODE": "1"
+        "DEMO_MODE": "1",
+        "SITE_URL": "https://mho-duan-demo.teerarak-ji.workers.dev",
+        "SITE_INDEXABLE": "1"
       },
       "d1_databases": [
         {
