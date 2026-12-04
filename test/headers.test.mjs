@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import worker from '../src/index.mjs'
+import worker, { STATIC_DIRS } from '../src/index.mjs'
 import { CSP, SHARED_SECURITY_HEADERS, respond, applyCachePolicy, CACHE_NONE, CACHE_IMMUTABLE } from '../src/headers.mjs'
 import { createD1, HAS_SQLITE } from './helpers/d1.mjs'
 import { _resetSeedCheckForTests } from '../src/db.mjs'
@@ -347,6 +347,44 @@ test('N1: worker.fetch กับ ASSETS ที่คืน Response แก้ไ
   assert.equal(missing.status, 404)
   assertSecurityHeaders(missing, '404')
   assert.equal((await get('/favicon.ico', { DB: createD1() })).status, 404)
+})
+
+// security-reports รอบ 2 ข้อ 2: ไฟล์สถิตย์ผ่าน Worker (run_worker_first "/*") — http ได้ 308 ก่อนถึง ASSETS; https ส่งต่อ ASSETS
+// โดยคง Cache-Control/ETag/304 ของ ASSETS; ไม่มีไฟล์ = หน้า 404; เมธอดอื่น 405 ไม่แตะ ASSETS; /en/<โฟลเดอร์> ไม่ส่งต่อ
+test('รอบ 2 ข้อ 2: ไฟล์สถิตย์ — http 308 ไม่แตะ ASSETS, https ส่งต่อพร้อมแคชเดิม, 304/404/405, ด่านหลังบ้านยังมาก่อน', sqliteOpts, async () => {
+  const asset = (cache, status = 200) => () => new Response(status === 304 ? null : 'x', { status, headers: { 'Content-Type': 'text/css', 'Cache-Control': cache, ETag: '"e1"' } })
+  const assets = fakeAssets({
+    '/css/site.css': asset('public, max-age=31536000, immutable'),
+    '/brand/logo-c2.svg': asset('public, max-age=86400'),
+    '/js/app.js': asset('public, max-age=31536000, immutable', 304),
+  })
+  const env = { DB: createD1(), ASSETS: assets }
+  for (const d of STATIC_DIRS) {
+    const r = await worker.fetch(new Request(`http://demo.example.com/${d}/x.svg?v=1`), env)
+    assert.equal(r.status, 308, `http /${d}/`)
+    assert.equal(r.headers.get('Location'), `https://demo.example.com/${d}/x.svg?v=1`)
+  }
+  assert.deepEqual(assets.calls, [], 'http ต้องไม่ถึง ASSETS')
+
+  const css = await get('/css/site.css', env)
+  assert.equal(css.status, 200)
+  assert.equal(css.headers.get('Cache-Control'), 'public, max-age=31536000, immutable')
+  assert.equal(css.headers.get('ETag'), '"e1"')
+  assertSecurityHeaders(css, '/css/site.css')
+  assert.equal((await get('/brand/logo-c2.svg', env)).headers.get('Cache-Control'), 'public, max-age=86400', '/brand ไม่ถูกเปลี่ยนเป็น no-store/immutable')
+  assert.equal((await get('/js/app.js', env)).status, 304)
+  assert.equal((await get('/css/site.css', env, { method: 'HEAD' })).status, 200)
+
+  const missing = await get('/css/nope.css', env)
+  assert.equal(missing.status, 404)
+  assert.match(missing.headers.get('Content-Type'), /text\/html/)
+  assert.equal((await get('/css/site.css', { DB: createD1() })).status, 404, 'ไม่มี binding ASSETS = 404 ไม่ใช่ 500')
+
+  assets.calls.length = 0
+  assert.equal((await get('/css/site.css', env, { method: 'POST' })).status, 405)
+  assert.equal((await get('/en/css/site.css', env)).status, 404)
+  assert.equal((await get('/cssx/site.css', env)).status, 404)
+  assert.deepEqual(assets.calls, [], 'POST, /en/ และชื่อที่แค่ขึ้นต้นเหมือนกันต้องไม่ถึง ASSETS')
 })
 
 test('N1: redirect ผ่าน respond() (ไม่ใช้ Response.redirect) — /about/ -> /about 301 เก็บ query, ยุบ // กัน open redirect, header ครบ', sqliteOpts, async () => {

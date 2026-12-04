@@ -19,7 +19,7 @@
 ## โครงโฟลเดอร์
 
 ```
-public/       ไฟล์สถิตย์ (CSS, JS ฝั่งหน้าเว็บ, ฟอนต์, ภาพประกอบ) — เสิร์ฟด้วย Workers Static Assets; header อยู่ใน public/_headers
+public/       ไฟล์สถิตย์ (CSS, JS ฝั่งหน้าเว็บ, ฟอนต์, ภาพประกอบ) — Worker ส่งต่อให้ Workers Static Assets (โฟลเดอร์ต้องอยู่ใน STATIC_DIRS); header อยู่ใน public/_headers
 src/          โค้ด Worker (เรนเดอร์ HTML ฝั่งเซิร์ฟเวอร์): index.mjs, layout.mjs, home.mjs, headers.mjs, db.mjs, seed.mjs, markdown.mjs, ...
               ขั้น 8: articles-public.mjs (หน้ารายการ/หน้าบทความสาธารณะ), seo.mjs (canonical/OG/JSON-LD/robots/sitemap/llms)
               generated.mjs = สร้างโดย scripts/build-assets.mjs (ห้ามแก้ด้วยมือ)
@@ -104,7 +104,7 @@ npx wrangler secret put IP_HMAC_KEY               # วางค่าจาก:
 - HTTPS บังคับ: `http://` ที่ไม่ใช่ localhost ทุกหน้า (สาธารณะ + หลังบ้าน) ไม่เสิร์ฟเนื้อหา/ไม่รับ POST (GET -> 308 ไป https, เมธอดอื่น -> 403) — ทดสอบผ่านมือถือจริงทาง IP ในวง LAN (`http://192.168.x.x`) จะถูกพาไป https และใช้ไม่ได้ ให้ใช้ localhost หรืออุโมงค์ https แทน
 - ออกจากระบบ: ลบเซสชัน + `Clear-Site-Data: "cache"` + `public/js/admin.js` (โหลดเฉพาะหน้าหลังบ้าน) โหลดหน้าใหม่เมื่อเบราว์เซอร์กู้หน้าจาก back/forward cache กันการกด "ย้อนกลับ" แล้วเห็นแดชบอร์ดเก่า
 - log เหตุการณ์ล็อกอิน (`src/audit.mjs` ช่องทางเดียว): แค่ชนิด (`login_failed` / `login_locked` / `login_success` / `logout` / `unconfigured`) + เวลา + `ip_hash` ย่อ 12 ตัว — ไม่มีรหัส โทเคน คุกกี้ หรือ IP ดิบ
-- ด่านหลังบ้านใช้พาธที่ normalize ที่เดียว (ถอดรหัส %xx, ตัวพิมพ์เล็ก, ยุบ `/` ซ้ำ) ทั้งตอนตัดสินว่าเป็นหลังบ้านและตอนเลือกเส้นทาง; `route()` โยนทันทีถ้าพาธไม่ใช่รูปหลังบ้านแบบ canonical; `run_worker_first` ใน `wrangler.jsonc` ส่งทุก path (รวม `/admin*`, `/api/admin*`, `/_admin*`) ผ่าน Worker ก่อนไฟล์สถิตย์เสมอ ยกเว้นโฟลเดอร์ไฟล์สถิตย์ใน `public/` (defense-in-depth และทำให้ Worker เห็น `http://` จริงจึงพาไป https ได้ทุกหน้า — เพิ่มโฟลเดอร์ใหม่ใน `public/` ต้องเพิ่ม `"!/<โฟลเดอร์>/*"` ด้วย)
+- ด่านหลังบ้านใช้พาธที่ normalize ที่เดียว (ถอดรหัส %xx, ตัวพิมพ์เล็ก, ยุบ `/` ซ้ำ) ทั้งตอนตัดสินว่าเป็นหลังบ้านและตอนเลือกเส้นทาง; `route()` โยนทันทีถ้าพาธไม่ใช่รูปหลังบ้านแบบ canonical; `run_worker_first` ใน `wrangler.jsonc` ส่งทุก path (รวม `/admin*`, `/api/admin*`, `/_admin*`) ผ่าน Worker ก่อนไฟล์สถิตย์เสมอ รวมไฟล์ใน `public/` ด้วย (`run_worker_first: ["/*"]` — defense-in-depth และทำให้ Worker เห็น `http://` จริงจึงพาไป https ได้ทุก path; Worker ส่งไฟล์สถิตย์ต่อให้ ASSETS หลังผ่านด่านแล้ว — เพิ่มโฟลเดอร์ใหม่ใน `public/` ต้องเพิ่มชื่อใน `STATIC_DIRS` ใน `src/index.mjs` ด้วย)
 - default-deny: ทุกเส้นทาง `/admin*`, `/api/admin*` ผ่านด่านเดียวใน `src/admin.mjs` (`adminRoute`) — เส้นทางที่ลืมใส่ `public: true` ต้องล็อกอินเสมอ; หน้าหลังบ้านทุกหน้า `noindex` + `Cache-Control: no-store` แม้ตั้ง `SITE_INDEXABLE=1`
 
 ### ข้อจำกัดที่รู้ (ยอมรับในขั้นนี้)
@@ -252,13 +252,13 @@ npx wrangler secret put IP_HMAC_KEY               # วางค่าจาก:
 
 ## Deploy บน Cloudflare (สำหรับผู้ใช้)
 
-ทำเองด้วยบัญชี Cloudflare ของคุณ — **ทีมพัฒนา/AI ไม่ถือรหัสผ่านหรือโทเคนของคุณ และไม่ deploy ให้** ทุกคำสั่งในหัวข้อนี้คุณพิมพ์เองในเทอร์มินัลที่โฟลเดอร์โปรเจกต์ คำสั่งทุกตัวตรวจแล้วกับ `npx wrangler <คำสั่ง> --help` ของ wrangler 4.166.0 ที่ติดตั้งในโปรเจกต์ (ตรวจได้ออฟไลน์ — ส่วนที่เป็นหน้าจอ dashboard ของ Cloudflare ผมยืนยันกับเอกสารปัจจุบันไม่ได้ จะบอกไว้เป็นรายจุด)
+ทำเองด้วยบัญชี Cloudflare ของคุณ — **ทีมพัฒนา/AI ไม่ถือรหัสผ่านหรือโทเคนของคุณ และไม่ deploy ให้** ทุกคำสั่งในหัวข้อนี้คุณพิมพ์เองในเทอร์มินัลที่โฟลเดอร์โปรเจกต์ คำสั่งทุกตัวตรวจแล้วกับ `npx wrangler <คำสั่ง> --help` ของ wrangler 4.171.0 ที่ติดตั้งในโปรเจกต์ (ตรวจได้ออฟไลน์ — ส่วนที่เป็นหน้าจอ dashboard ของ Cloudflare ผมยืนยันกับเอกสารปัจจุบันไม่ได้ จะบอกไว้เป็นรายจุด)
 
 > **สองแบบ:** (ก) **เว็บจริงของลูกค้า** = Worker ชื่อ `mho-duan` + ฐานข้อมูล `mho-duan-db` ไม่เปิด `DEMO_MODE` · (ข) **เดโมของเรา** = Worker ชื่อ `mho-duan-demo` + ฐานข้อมูล `mho-duan-demo-db` ใส่ `--env demo` ต่อท้ายคำสั่ง เปิด `DEMO_MODE` เฉพาะที่นี่ — **ห้ามใช้ `DEMO_MODE` หรือฐานข้อมูลเดโมกับข้อมูลลูกค้าจริงเด็ดขาด**
 
 ### 0) สิ่งที่ต้องมี
 - บัญชี Cloudflare (แผนฟรีใช้ได้ตามโควตาในหัวข้อ "ข้อจำกัดของแผนฟรี" ข้างล่าง) — สมัครที่เว็บ Cloudflare
-- **Node.js เวอร์ชัน 22.12 ขึ้นไป** (wrangler 4.166.0 ระบุ `"node": ">=22.12.0"`) ตรวจด้วย `node --version` ถ้าต่ำกว่านี้ติดตั้งใหม่จาก nodejs.org (npm มาพร้อม Node)
+- **Node.js เวอร์ชัน 22.12 ขึ้นไป** (wrangler 4.171.0 ระบุ `"node": ">=22.12.0"`) ตรวจด้วย `node --version` ถ้าต่ำกว่านี้ติดตั้งใหม่จาก nodejs.org (npm มาพร้อม Node)
 - โฟลเดอร์โปรเจกต์นี้ทั้งโฟลเดอร์ และเทอร์มินัล (Terminal / PowerShell)
 
 ```bash
@@ -395,7 +395,7 @@ curl -sI http://เว็บของคุณ/ | head -3             # ต้�
 1. โดเมนต้องใช้ DNS ของ Cloudflare (ย้าย nameserver ตามขั้นตอนของ Cloudflare) แล้วผูกกับ Worker: ใน `wrangler.jsonc` ระดับบนสุด เพิ่ม `"routes": [{ "pattern": "www.ชื่อโดเมนของคุณ.com", "custom_domain": true }]` (ฟิลด์ `custom_domain` อยู่ใน schema ของ wrangler ที่ติดตั้ง) หรือผูกจากหน้า Workers ใน dashboard (ชื่อเมนูที่แน่นอนผมยืนยันกับ dashboard ปัจจุบันไม่ได้) แล้ว `npx wrangler deploy` ซ้ำ
 2. เปลี่ยน `SITE_URL` (ใน `vars` ของ `wrangler.jsonc`) เป็นโดเมนจริง แล้วค่อยตั้ง `SITE_INDEXABLE` เมื่อพร้อม และส่ง `https://โดเมน/sitemap.xml` ที่ Google Search Console
 3. **ใส่ `"workers_dev": false` ที่ระดับบนสุดของ `wrangler.jsonc`** (เว็บจริง) เพื่อปิด `mho-duan.<subdomain>.workers.dev` ที่เลี่ยง WAF/Access ได้ แล้ว deploy ซ้ำ `preview_urls` ปิดไว้แล้วในไฟล์
-   - **ถ้าทำข้อ 1 หรือ 3 และยังใช้เดโมอยู่ ต้องใส่ override ใน `env.demo` ด้วย** เพราะ wrangler 4.166.0 ให้ `env.demo` **สืบทอด** `routes` และ `workers_dev` จากระดับบน — ถ้าไม่ override `npx wrangler deploy --env demo` จะปิด workers.dev ของเดโมและพยายามผูกโดเมนจริงเข้ากับ Worker เดโม:
+   - **ถ้าทำข้อ 1 หรือ 3 และยังใช้เดโมอยู่ ต้องใส่ override ใน `env.demo` ด้วย** เพราะ wrangler 4.171.0 ให้ `env.demo` **สืบทอด** `routes` และ `workers_dev` จากระดับบน — ถ้าไม่ override `npx wrangler deploy --env demo` จะปิด workers.dev ของเดโมและพยายามผูกโดเมนจริงเข้ากับ Worker เดโม:
      ```jsonc
      "env": {
        "demo": {
@@ -406,7 +406,7 @@ curl -sI http://เว็บของคุณ/ | head -3             # ต้�
      }
      ```
      ยืนยันแล้วด้วย `unstable_readConfig` ของ wrangler ที่ติดตั้ง (ทดสอบกับสำเนา): ไม่ override → `env.demo` ได้ `routes` และ `workers_dev:false` ของเว็บจริง; ใส่สองบรรทัดข้างบน → `env.demo` ได้ `routes: []` และ `workers_dev: true`, เว็บจริงไม่เปลี่ยน. `npm run release:check` ล้มถ้ามี routes/`workers_dev:false` ระดับบนแต่ `env.demo` ไม่ override
-4. เปิด **Always Use HTTPS** (Cloudflare dashboard → SSL/TLS → Edge Certificates — ชื่อเมนูตามที่จำได้ ยังไม่ได้ตรวจกับหน้าปัจจุบัน) — Worker พา http -> https ให้อยู่แล้วทุกหน้า (`run_worker_first: "/*"` ใน `wrangler.jsonc`) ข้อนี้เป็นชั้นเสริมที่ครอบคลุมไฟล์ใน public/ ด้วย
+4. เปิด **Always Use HTTPS** (Cloudflare dashboard → SSL/TLS → Edge Certificates — ชื่อเมนูตามที่จำได้ ยังไม่ได้ตรวจกับหน้าปัจจุบัน) — Worker พา http -> https ให้อยู่แล้วทุก path รวมไฟล์ใน public/ (`run_worker_first: ["/*"]` ใน `wrangler.jsonc`) ข้อนี้เป็นชั้นเสริมที่ขอบของ Cloudflare; เมื่อเปิดแล้วและทดสอบว่า http ได้ 308 จริง จะคืนข้อยกเว้น `"!/<โฟลเดอร์>/*"` ของไฟล์สถิตย์เพื่อประหยัดโควตาก็ได้
 5. **แนะนำ:** ตั้ง Cloudflare WAF/Rate Limiting และ **Cloudflare Access** หน้า `/admin*` (ชั้นล็อกอินที่สอง) — ข้อจำกัด/ราคา/ความพร้อมในแผนฟรีผมยังไม่ได้ตรวจ; ระบบมีการจำกัดเดารหัสในตัวอยู่แล้ว (ดูหัวข้อ "หลังบ้าน: ล็อกอิน")
 
 ### 10) สำรองข้อมูล / ย้อนกลับ / เปลี่ยนรหัส
@@ -424,7 +424,7 @@ curl -sI http://เว็บของคุณ/ | head -3             # ต้�
 | เรื่อง | ค่า | ผลกับเว็บนี้ |
 |---|---|---|
 | เวลา CPU ต่อคำขอ | 10 ms (เวลารอ D1 ไม่นับ) | หน้า HTML เรนเดอร์ฝั่งเซิร์ฟเวอร์ — เก็บ HTML บทความที่แปลงแล้วไว้ลดงาน; **ยังไม่ได้วัดบน Workers จริง**; ถ้าเจอข้อผิดพลาดเกินเวลา CPU ให้ดู metrics ใน dashboard |
-| คำขอเข้า Worker | 100,000/วัน (ไฟล์สถิตย์ใน `public/` ไม่นับ) | พอสำหรับเว็บเล็ก; เกินแล้วคำขอถูกปฏิเสธ |
+| คำขอเข้า Worker | 100,000/วัน (นับไฟล์สถิตย์ใน `public/` ด้วย เพราะ `run_worker_first: ["/*"]` — หน้าแรกครั้งแรกราว 20 คำขอ, ไฟล์ที่เบราว์เซอร์แคชไว้ไม่นับซ้ำ) | พอสำหรับเว็บเล็ก; เกินแล้วคำขอถูกปฏิเสธ |
 | D1 | อ่าน 5 ล้านแถว/วัน, เขียน 100,000 แถว/วัน, 5 GB รวมบัญชี | พอ; ระวังบันทึกรัว ๆ |
 | รูปภาพ | ≤ **150 KB ต่อรูป** (D1 คืน BLOB เป็นอาร์เรย์ — 400 KB ≈ 11 ms CPU เกินเพดาน), ด้านยาว ≤ 2,000 px; ปกติรวม 100 รูป/20 MB (เดโม 10 รูป/2 MB), บทความ 500 (เดโม 20) | ถ้าต้องการรูปใหญ่กว่านี้ต้องเปลี่ยนวิธีเก็บ (base64 TEXT) หรืออัปเป็นแพ็กเกจเสียเงิน |
 | **อัปเกรดเมื่อไร** | เมื่อ metrics แสดงคำขอเกินโควตา/เวลา CPU เกิน/ต้องการรูปใหญ่/ผู้เข้ามากกว่าที่แผนฟรีรับ | Workers Paid (ราคาและเงื่อนไขปัจจุบันยังไม่ได้ตรวจ) |
@@ -453,7 +453,8 @@ npx wrangler deploy --dry-run --outdir <โฟลเดอร์ว่าง>   
 
 รายงานฉบับเต็ม (ไม่ commit — อยู่ใน `security-reports/`) ไม่พบช่องโหว่ระดับ critical / high / medium สิ่งที่แก้ในรอบนี้:
 
-- **http → https ทุกหน้า:** `run_worker_first: "/*"` ใน `wrangler.jsonc` (ยกเว้นโฟลเดอร์ไฟล์สถิตย์ใน `public/`) ทำให้ Worker เห็น http จริงและพาไป https ด้วย 308 (ก่อนหน้านี้เฉพาะ `/admin*` ที่ทำได้)
+- **http → https ทุก path:** `run_worker_first: ["/*"]` ใน `wrangler.jsonc` ทำให้ Worker เห็น http จริงและพาไป https ด้วย 308 (เดิมเฉพาะ `/admin*`; รอบ 4 ธ.ค. รวมไฟล์สถิตย์ใน `public/` ด้วย — Worker ส่งต่อให้ ASSETS หลังผ่านด่าน แคชเดิมจาก `public/_headers` ยังอยู่)
+- **อัปเดต wrangler เป็น 4.171.0** (รอบ 4 ธ.ค.): `ws` ใน dev dependency เป็นรุ่นที่แก้ช่องโหว่ DoS แล้ว (`npm audit` = 0)
 - **COOP / CORP / X-Permitted-Cross-Domain-Policies:** เพิ่มใน `src/headers.mjs` และ `public/_headers` (เทสต์เทียบให้ตรงกัน)
 
 **ยังไม่ได้แก้ในโค้ด (ตามที่รายงานแนะนำ):** HSTS ยังไม่มี `includeSubDomains` / `preload` จนกว่าจะยืนยันทุกซับโดเมนรองรับ https
@@ -496,9 +497,9 @@ npm run pack -- ../ส่งมอบ-ลูกค้า        # โฟลเ�
 5. ไฟล์ส่งออกฐานข้อมูล (`wrangler d1 export`) เก็บนอกโฟลเดอร์โปรเจกต์ — `.gitignore` กัน `*.sql` `*.dump` `backups/` ไว้แล้วแต่อย่าพึ่งแค่นั้น
 6. `npm ci` + `npm audit`; แนะนำ Cloudflare WAF/Rate Limiting และ Cloudflare Access หน้า `/admin`
    - เมื่อใช้โดเมนจริงพร้อม WAF/Access: ตั้ง `"workers_dev": false` ที่ระดับบนของ `wrangler.jsonc` ของลูกค้า (ปิด `<ชื่อ>.<subdomain>.workers.dev` ที่เลี่ยง WAF/Access ได้) — **ไม่ได้ตั้งไว้ในไฟล์นี้โดยตั้งใจ** เพราะเดโมต้องใช้ workers.dev; ถ้าตั้งและยังมีเดโมต้อง override `"workers_dev": true` + `"routes": []` ใน `env.demo` (ดู "Deploy" ข้อ 9)
-   - เปิด **"Always Use HTTPS"** ที่ Cloudflare (SSL/TLS > Edge Certificates) — Worker พา http -> https ให้อยู่แล้ว (ทุกหน้า HTML) ข้อนี้เป็นชั้นเสริมที่ครอบคลุมไฟล์ใน public/ ด้วย; `ADMIN_PASSWORD` ใช้รหัสสุ่ม ≥ 20 ตัว
+   - เปิด **"Always Use HTTPS"** ที่ Cloudflare (SSL/TLS > Edge Certificates) — Worker พา http -> https ให้อยู่แล้วทุก path รวมไฟล์ใน public/ ข้อนี้เป็นชั้นเสริมที่ขอบของ Cloudflare; `ADMIN_PASSWORD` ใช้รหัสสุ่ม ≥ 20 ตัว
    - ตั้ง **Minimum TLS Version = 1.2** (SSL/TLS > Edge Certificates) — `workers.dev` รับ TLS 1.0/1.1 อยู่ (SSL Labs ให้เกรด B) แก้ในโค้ดไม่ได้; หลังตั้งให้วัดซ้ำที่ SSL Labs
-   - ตรวจ http→https ด้วยคำสั่งในหัวข้อ "ตรวจหลัง deploy" ข้อ 8 (ต้องได้ 308) — ถ้ายังได้ 200 แสดงว่า Cloudflare เสิร์ฟคำขอนั้นโดยไม่ผ่าน Worker ให้เปิด Always Use HTTPS (ข้อบน) เป็นทางแก้หลัก
+   - ตรวจ http→https ด้วยคำสั่งในหัวข้อ "ตรวจหลัง deploy" ข้อ 8 (ต้องได้ 308) — ถ้ายังได้ 200 แสดงว่า Cloudflare เสิร์ฟคำขอนั้นโดยไม่ผ่าน Worker ให้ตรวจ `run_worker_first` และเปิด Always Use HTTPS (ข้อบน)
 7. เนื้อหาสุขภาพ: ต้องมีผู้เชี่ยวชาญตัวจริงตรวจทาน — ดู docs/PLAN.md
 
 ## Header ความปลอดภัย / CSP
@@ -507,5 +508,5 @@ npm run pack -- ../ส่งมอบ-ลูกค้า        # โฟลเ�
   `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS (`max-age=31536000` — ยังไม่ใส่ `includeSubDomains`/`preload` จนกว่าจะตรวจทุกซับโดเมนแล้ว เพราะย้อนกลับยาก), `Permissions-Policy`,
   `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none`, `Cache-Control: no-store` (ยกเว้น `/img/*` = immutable ในขั้น 7)
   - ไม่ใส่ COEP โดยตั้งใจ (เสี่ยงทำรูป/ฟอนต์พัง และเว็บนี้ไม่ต้องใช้)
-- ไฟล์สถิตย์ใน `public/` ไม่ผ่าน Worker จึงใช้ `public/_headers` ชุดเดียวกัน (เทสต์เทียบให้ตรงกัน)
+- ไฟล์สถิตย์ใน `public/` ได้ header (รวมแคช) จาก `public/_headers` ผ่าน ASSETS แล้ว Worker ใส่ header ชุดเดียวกันซ้ำใน `finalize` (เทสต์เทียบสองที่ให้ตรงกัน)
 - **ห้ามผ่อน CSP** และห้ามใส่ `style="..."`/`<style>` ในหน้าที่เรนเดอร์ — ใช้คลาส CSS หรือ `el.style.setProperty` ใน JS ไฟล์ภายนอก; ฟอนต์ใช้โฮสต์เองเท่านั้น

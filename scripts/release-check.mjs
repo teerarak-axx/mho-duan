@@ -44,7 +44,7 @@ export function checkWrangler(cfg, { deploy = false } = {}) {
     if (e.vars?.SITE_URL && !siteOrigin({ SITE_URL: e.vars.SITE_URL })) (deploy ? errors : warnings).push(`wrangler.jsonc ${label}: SITE_URL "${e.vars.SITE_URL}" ไม่ใช่ https ที่ใช้ได้ (ระบบถือว่าไม่ตั้ง = noindex และไม่มี canonical/sitemap)`)
     if (e.vars && 'AI_TRAINING' in e.vars && !['', 'allow', 'block'].includes(String(e.vars.AI_TRAINING).trim().toLowerCase())) warnings.push(`wrangler.jsonc ${label}: AI_TRAINING="${e.vars.AI_TRAINING}" ไม่รู้จัก (ใช้ได้เฉพาะ "block" หรือ "allow"; ค่าอื่น = อนุญาต)`)
   }
-  // M1: wrangler 4.166.0 ให้ env.demo สืบทอด routes/route/workers_dev จากระดับบน — ผูกโดเมนจริง/ปิด workers.dev ที่ระดับบนแล้ว deploy --env demo
+  // M1: wrangler 4.171.0 ให้ env.demo สืบทอด routes/route/workers_dev จากระดับบน — ผูกโดเมนจริง/ปิด workers.dev ที่ระดับบนแล้ว deploy --env demo
   // จะปิด workers.dev ของเดโมและพยายามย้ายโดเมนจริงมาที่ Worker เดโม (ยืนยันด้วย unstable_readConfig) จึงต้อง override ใน env.demo
   const demo = cfg.env?.demo
   if (demo && ((cfg.routes?.length ?? 0) > 0 || cfg.route) && (!Array.isArray(demo.routes) || demo.routes.length > 0 || demo.route)) errors.push('wrangler.jsonc: มี routes/route ระดับบนแต่ env.demo ไม่ override — เพิ่ม "routes": [] ใน env.demo (ไม่งั้นเดโมจะสืบทอดโดเมนจริง)')

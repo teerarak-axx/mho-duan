@@ -65,12 +65,15 @@ const PUBLIC_PAGES = new Map([
   ['/services', { seo: 'services', body: servicesBody, kind: 'services', faq: ['services.faq', 5], crumb: navLabel('/services') }],
 ])
 
+// โฟลเดอร์ใน public/ ที่ Worker ส่งต่อให้ ASSETS (ต้องครบทุกโฟลเดอร์ — test/config.test.mjs เทียบกับ public/ ให้)
+export const STATIC_DIRS = Object.freeze(['brand', 'css', 'fonts', 'icons', 'illustrations', 'js'])
+
 const TEXT_CACHE = 'public, max-age=600'
 const XML_CACHE = 'public, max-age=300'
 
 async function route(request, env, path, lang) {
   // http:// บนโฮสต์ที่ไม่ใช่ localhost: GET/HEAD พาไป https (308), เมธอดอื่น 403 — ทุกหน้า ไม่ใช่แค่หลังบ้าน
-  // ไม่พึ่ง "Always Use HTTPS" ของ Cloudflare เพราะ *.workers.dev ตั้งไม่ได้ (ไฟล์ใน public/ ที่ ASSETS เสิร์ฟตรงไม่ผ่านจุดนี้ — หน้า HTML ถูกพาไปก่อนอยู่แล้ว)
+  // ไม่พึ่ง "Always Use HTTPS" ของ Cloudflare เพราะ *.workers.dev ตั้งไม่ได้ — ครอบคลุมไฟล์สถิตย์ด้วย (STATIC_DIRS ข้างล่าง)
   // ต้องคู่กับ run_worker_first "/*" ใน wrangler.jsonc: คำขอที่ตกมาจาก Static Assets เห็น request.url เป็น https เสมอ (security-reports ข้อ 1)
   if (isInsecureRemote(request)) return insecureTransport(env, request)
 
@@ -82,6 +85,13 @@ async function route(request, env, path, lang) {
   if (lang !== 'th') return notFound(env) // TODO(ขยาย /en): ยังไม่เปิดภาษาอังกฤษ
 
   if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed(env)
+
+  // ไฟล์สถิตย์ใน public/: มาถึงที่นี่หลังด่าน https และด่านหลังบ้านแล้ว จึงส่งต่อให้ ASSETS ตามเดิม (header/แคชจาก public/_headers;
+  // finalize ใส่ header ความปลอดภัยซ้ำ) — ไม่ตรงไฟล์ = หน้า 404 ของเว็บ (เหมือนก่อนที่ไฟล์จะผ่าน Worker)
+  if (STATIC_DIRS.some((d) => path.startsWith(`/${d}/`))) {
+    const res = env.ASSETS ? await env.ASSETS.fetch(request) : null
+    return res && res.status !== 404 ? res : notFound(env)
+  }
 
   // ที่อยู่แบบเดียว (canonical) ต่อหน้า: ตัด "/" ท้าย และยุบ "//" ซ้ำ (ที่อยู่ "//evil.com/" -> "/evil.com" ไม่ใช่โฮสต์อื่น)
   const clean = path.replace(/\/{2,}/g, '/')

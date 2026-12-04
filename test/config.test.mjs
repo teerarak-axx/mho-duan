@@ -50,19 +50,17 @@ test('L4: preview_urls ปิด (ชื่อค่าตรงกับ config
   if (existsSync(schemaPath)) assert.ok(readFileSync(schemaPath, 'utf8').includes('"preview_urls"'), 'wrangler ที่ติดตั้งไม่รู้จัก preview_urls')
 })
 
-test('assets: html_handling/not_found_handling = none และ run_worker_first ทุก path ยกเว้นโฟลเดอร์ไฟล์สถิตย์ (security-reports ข้อ 1)', () => {
+test('assets: html_handling/not_found_handling = none และ run_worker_first "/*" ไม่มีข้อยกเว้น (security-reports รอบ 1 ข้อ 1, รอบ 2 ข้อ 2)', async () => {
   assert.equal(wrangler.assets.html_handling, 'none')
   assert.equal(wrangler.assets.not_found_handling, 'none')
   assert.equal(wrangler.assets.binding, 'ASSETS')
-  const [first, ...rest] = wrangler.assets.run_worker_first
-  assert.equal(first, '/*', 'ทุก path ผ่าน Worker ก่อน — Worker จึงเห็น http จริงและพาไป https ได้')
-  // ยกเว้นได้เฉพาะ "!/<โฟลเดอร์>/*" — ห้ามยกเว้นเขตหลังบ้าน (defense-in-depth: ไฟล์ชื่อชนต้องผ่านด่านของ Worker ก่อนเสมอ)
-  const excluded = rest.map((r) => /^!\/([a-z0-9-]+)\/\*$/.exec(r)?.[1])
-  assert.ok(excluded.every(Boolean), `รูปแบบข้อยกเว้นไม่ถูกต้อง: ${rest}`)
-  for (const d of excluded) assert.ok(!/^(admin|api|_admin)/.test(d), `ห้ามยกเว้น /${d}/*`)
-  // ทุกโฟลเดอร์ใน public/ ต้องถูกยกเว้น (ไม่งั้นไฟล์ 404 เพราะ Worker ไม่ส่งต่อให้ ASSETS) และไม่มีไฟล์ที่ระดับบนสุดที่ต้องเสิร์ฟ
+  // ทุกคำขอ (รวมไฟล์สถิตย์) ผ่าน Worker ก่อน — Worker จึงเห็น http จริงและพาไป https ได้; ข้อยกเว้น "!" = ไฟล์ทาง http ไม่ถูกพาไป https
+  assert.deepEqual(wrangler.assets.run_worker_first, ['/*'])
+  // ทุกโฟลเดอร์ใน public/ ต้องอยู่ใน STATIC_DIRS (ไม่งั้นไฟล์ 404 เพราะ Worker ไม่ส่งต่อให้ ASSETS) และไม่มีไฟล์ที่ระดับบนสุดที่ต้องเสิร์ฟ
+  const { STATIC_DIRS } = await import('../src/index.mjs')
+  for (const d of STATIC_DIRS) assert.ok(!/^(admin|api|_admin)/.test(d), `ห้ามเป็นเขตหลังบ้าน: ${d}`)
   const entries = readdirSync(new URL('../public/', import.meta.url), { withFileTypes: true })
-  assert.deepEqual(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort(), [...excluded].sort())
+  assert.deepEqual(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort(), [...STATIC_DIRS].sort())
   assert.deepEqual(entries.filter((e) => e.isFile()).map((e) => e.name).sort(), ['.assetsignore', '_headers'])
 })
 
